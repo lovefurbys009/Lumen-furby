@@ -1,0 +1,124 @@
+Lumen for Furby Connect
+Native startup extension for the stock English GameCode image
+
+Build
+
+Use Python 3.10 or newer and the local stock English GameCode.bin from
+Furbulator 1.1.0. Its length is 916,974 bytes and its CRC-32 is 5D549FA5.
+
+  python build_lumen.py PATH_TO_STOCK/GameCode.bin build
+  python wrap_dlc.py PATH_TO_STOCK/fu001680.dlc build/Lumen-GameCode.bin build/LUMENEMU.DLC
+  python audit_storage.py PATH_TO_STOCK/NANDmainFLASH.BIN
+
+build_lumen.py is the complete source for the new native instructions and the
+image assembler. Lumen-startup.unsp.bin contains 116 bytes of native instructions.
+Lumen-GameCode.bin is the merged image. The DLC wrapper was independently
+implemented and reproduced the genuine stock DLC byte for byte in its control.
+
+Emulator reproduction
+
+Work in a scratch folder with Furbulator 1.1.0 and the build outputs. Use the
+stock NANDmainFLASH.BIN (CRC-32 A2363B06) and internal-ROM image
+gpl162004a_rom_008000-017FFF.bin (CRC-32 975ECE00).
+
+  $env:SDL_VIDEODRIVER = 'offscreen'
+  $env:SDL_AUDIODRIVER = 'dummy'
+  $env:APPDATA = (New-Item -ItemType Directory -Force ./isolated-appdata).FullName
+  $argsList = @('--nand','NANDmainFLASH.BIN','--spi-from-image','Lumen-GameCode.bin',
+                '--rom','gpl162004a_rom_008000-017FFF.bin',
+                '--gp-cmd','4:2006','--gp-cmd','4.3:2002',
+                '--shot-every','3','eyes','--quit-after','25')
+  $p = Start-Process ./furbulator.exe -WorkingDirectory (Get-Location).Path -WindowStyle Hidden -ArgumentList $argsList -RedirectStandardOutput ./emu.stdout -RedirectStandardError ./emu.stderr -PassThru
+  Start-Sleep -Seconds 6
+  python check_furbulator_mailbox.py $p.Id Lumen-startup.unsp.bin
+
+The compressed ROM pack failed at startup with std::bad_alloc on this host.
+Passing the files individually and retrying with more virtual memory available
+allowed real-ROM emulation to complete. The read-only mailbox checker locates
+the loaded code and reads the mailbox 512 bytes ahead. Those image bytes start
+at zero and the characters inside the code are separated by instructions.
+Stock GameCode serves as a negative control.
+
+In a separate scratch session start the emulator with stock GameCode.bin, add
+the arguments --dlc-inject 6:LUMENEMU.DLC:fast, and extend the run to 90 seconds.
+The tested stock NAND allocated slot 6. Slot assignment depends on NAND state.
+The injector may deactivate content to make room. Use LUMENEMU.DLC exclusively
+with Furbulator. The startup message appears in the mailbox output. The GIF
+shows the original eye animation continuing with the extension active.
+
+Architecture and image boundaries
+
+Furbulator identifies the SoC as GeneralPlus GPL162004A with a µ'nSP CPU.
+Addresses below are word addresses. The internal ROM at 0x008000–0x017FFF
+enters the reset handler at 0x00F000, probes NAND, NOR and SPI, copies the
+SPI boot image to 0x050000 and enters GameCode at 0x050020. The stock early
+startup initializes clock and interrupt state and installs forwarding vectors
+in SRAM near 0x6FEA.
+
+The build changes the far CALL at 0x05007A to invoke Lumen at 0x0C0000.
+Lumen saves R1–R4, BP and SR, writes HELLO FROM LUMEN at 0x0C0100, restores
+the registers, and tail-jumps to the stock vector routine at 0x050082. Its
+return reaches the original continuation at 0x05007C. The new image is
+918,050 bytes and ends just before SDRAM word 0x0C0111. The existing boot
+copy and synthesized 1 MiB SPI both cover the extension, with 130,526 bytes
+between image end and SPI capacity. That figure describes the emulator input.
+
+DLC and storage
+
+The executable exposes FurbyMachine::select_boot_image, GpFtl::rebuild,
+Fat32::read and staged-image diagnostics. Disassembly shows the boot-selector
+calling the remapper and two FAT file reads. The stock firmware handles upload,
+load and activation, staging DLCCode.bin and Flags.bin and requesting a
+watchdog reset. Furbulator then selects the staged image through its explicit
+boot model. Deactivation restored the synthesized stock SPI image in testing.
+The corresponding boot-selection behavior on the physical toy is unresolved.
+Ordinary content DLCs contain assets and action scripts. Direct emulator boot
+uses the merged image as SPI input and has no DLC slot dependency.
+
+The stock English raw NAND has 128 MiB of payload capacity plus spare bytes.
+Its logical FAT volume is 114,254,336 bytes. The two FAT copies agree.
+The read-only audit found 412 free 512-byte clusters, or 210,944 bytes
+available. Slot capacities are preallocated. Deactivating factory content
+in the emulator freed enough Downloads space to stage the 918,050-byte
+image while retaining its slot payload. Empty slots provide reusable slot
+capacity. They do not establish extra FAT clusters.
+
+For storage experiments, start with deactivation on an emulator copy.
+Permanent asset reduction requires identifying actual file opens and keeping
+existing indexes and formats valid. Verify shortened assets separately across
+animations, personalities and DLC playback before relying on reclaimed space.
+No asset removal or permanent storage reclamation was validated in this release.
+
+Feature and readiness assessment
+
+Verified in Furbulator: internal ROM boot; native startup message; original
+eye rendering, animation and speaker samples; simulated Bluetooth command
+and reply path; staged update and rollback through the emulator model.
+The sensor-stream request was exercised without a verified reported stream.
+Motor motion, motor feedback, physical sensors, panel timing and the actual
+Bluetooth radio remain unverified. A custom eye splash and a replacement for
+the stock runtime are follow-on work. Lumen reuses the stock runtime.
+
+Physical readiness is unmet. The CPU encoding and loaded SDRAM region were
+verified in emulation. A reliable dump of the board's real SPI boot contents
+is still needed to establish the actual update handler, integrity rules,
+flash layout and compatibility across board and language revisions. Bluetooth
+recovery depends on enough of the stock boot and radio path remaining functional.
+A rejected or partially applied physical image could disable it.
+
+Keep untouched NAND with spare bytes, the original SPI flash dump and the
+internal ROM, alongside file lengths, SHA-256 hashes, board revision and
+language. A GameCode backup alone is insufficient for hardware recovery.
+Before considering a physical write, obtain matching independent reads and
+establish recovery on the same revision, using an in-circuit method that
+works independently of application firmware and Bluetooth. If that recovery
+path is unavailable, leave the unit on stock firmware. For a clean emulator
+recovery, discard the scratch session and reopen the untouched stock pack.
+No physical hardware was accessed or flashed.
+
+References
+
+Furbulator 1.1.0 bundled technical-notes.md, dlc-injection.md and disassembly.
+https://furblord.itch.io/furbulator
+https://github.com/thatuser84/furby-connect-emulator
+Independent instruction test at commit e53e7cc31fa3326c5301eb1b1a166b6815705c4e.

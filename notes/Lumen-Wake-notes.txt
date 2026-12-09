@@ -1,0 +1,64 @@
+Lumen Wake
+
+Lumen Wake renders a white LUMEN title on both LCD eyes once during
+startup. It waits for the backlight and then releases the display to
+the original eye animations. The preview is a sequence of Furbulator
+frame captures taken one quarter second apart during normal power-on.
+
+In the direct boot test, both LCDs showed the title in five consecutive
+captures from 21.76 to 22.76 seconds. The stock animation was back by
+23.00 seconds. An ImHere query answered at 25.00 seconds, and the audio
+capture contained 690,192 nonzero signed 16-bit PCM samples.
+
+Swap-O v11 identified the pre-wake call at 0x061810. Lumen independently
+arms a counter there and calls the original function. The title code
+runs in the stock panel service at the two LCD RAM-write call sites.
+It borrows the existing font and saves the affected tile cells. It
+temporarily enables the text layer and hides the sprites for each capture,
+restores the display registers, and restores the tile cells at the end.
+Early Lumen prototypes either left the title hidden behind the sprites
+or left the panels blank afterward. The delivered build restores the
+stock animation in the emulator.
+
+Build with Python 3.10+ using the original English GameCode.bin
+(916,974 bytes, CRC-32 5D549FA5). Keep build_lumen.py and
+build_lumen_wake.py in the same folder.
+
+  python build_lumen_wake.py PATH_TO_STOCK/GameCode.bin Lumen-Wake-GameCode.bin
+  python wrap_dlc.py PATH_TO_STOCK/fu001680.dlc Lumen-Wake-GameCode.bin LUMENWK.DLC
+
+Use the direct Furbulator command in Lumen-engineering-notes.txt with the
+new GameCode filename, --quit-after 28 and --shot-every 0.25 eyes.
+No existing firmware builder or Swap-O code was used to assemble the image.
+The shipped binary reproduced byte for byte from source.
+
+GameCode SHA-256
+d0f4f1551128f782090588dcacad079b917d926b4d1375e8d135f840141f517d
+
+Hardware status
+
+This build is for Furbulator. The emulator captures the display state at
+the LCD write command. Its timing does not establish that a physical panel
+will capture the same tiles before the firmware restores those registers.
+Physical update, display timing and recovery remain unverified.
+No physical Furby was accessed or flashed.
+
+
+Emulator DLC test
+
+LUMENWK.DLC uploaded, staged and booted through the emulator model.
+The rollback test deactivated it before a full wake-up capture.
+The title preview comes from the separate direct-boot test. Use this DLC
+only in Furbulator. SHA-256 follows.
+
+ad685d751039150b6f3b90846cefe6514454782e93a70f9f0bba58d75d4b1bfa
+
+t=35.63s GeneralPlusListen: 24 05 (FileTransferMode FileReceivedOk)
+t=46.68s GeneralPlusListen: DC 06 01 (ReportDLC slot 6: loaded)
+t=46.87s GeneralPlusListen: DC 06 02 (ReportDLC slot 6: activated)
+chip reset (CPU): watchdog clear error: wrote A000, not Axx5 (WDE, CPU reset); boots staged firmware update A:\Downloads\DLCCode.bin (918570 bytes, emulator model)
+chip reset (system): watchdog timeout after 2.000 s (WDG, system reset); boots staged firmware update A:\Downloads\DLCCode.bin (918570 bytes, emulator model)
+t=49.11s GeneralPlusListen: DC 06 03 (ReportDLC slot 6: deactivated)
+chip reset (CPU): watchdog clear error: wrote A000, not Axx5 (WDE, CPU reset); boots boot flash image
+chip reset (system): watchdog timeout after 2.000 s (WDG, system reset); boots boot flash image
+t=55.00s GeneralPlusListen: 22 C0 FB 00 00 00 01 FF 01 00 03 00 2D 0B 39 64 00 00 00 (ImHereSignal)

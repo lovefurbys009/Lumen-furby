@@ -1,0 +1,50 @@
+Lumen Menu | Furbulator development build
+
+This direct-boot GameCode renders both LCDs through native µ'nSP code.
+It uses a custom 4-bpp font and a dark blue-green palette, draws LUMEN,
+sweeps a white front from right to left and then shows the menu.
+The screen stays in the menu after the transition. The firmware still
+runs the stock background state machine, including its power behavior.
+
+Controls in Furbulator
+
+  1  Antenna IOA8, move down one row per press.
+  2  Antenna IOA9, move up one row per press.
+  3  Antenna IOA10, open Storage or go back from its details.
+
+The physical forward/back directions of IOA8 and IOA9 are unverified.
+Storage shows the measured stock English dump figures, rounded for the
+LCD. It does not poll live space. The dump's NAND payload is 128 MiB
+and its FAT32 volume is 114,254,336 bytes, with 210,944 bytes free.
+
+Remove Furby Files and File Sharing are selectable preview entries.
+They perform no operation. File deletion, power-cycle progress, custom
+Bluetooth file messages, a Windows drive mirror, and replacement startup
+audio are pending. This build has no format option and no packaged DLC.
+Use GameCode only in an isolated Furbulator session.
+
+Build with Python 3.10+ and Pillow 11.3.0. Keep build_lumen_menu.py beside
+build_lumen_wake.py and build_lumen.py.
+
+  python build_lumen_menu.py PATH_TO_STOCK/GameCode.bin Lumen-Menu-GameCode.bin
+
+In the raw-file PowerShell command from Lumen-engineering-notes.txt,
+use Lumen-Menu-GameCode.bin with --spi-from-image. The captured preview
+used --shot-every 0.05 eyes and --quit-after 10. No command triggered the
+title, sweep or menu. A separate run received an ImHere reply.
+
+Furbulator captured both active LCD regions entirely white at 4.01 and
+4.05 emulated seconds. Menu captures near five and six seconds were
+pixel-identical. An independent µ'nSP core passed 20 control cases for
+press/release, held-switch suppression, menu bounds, Storage entry and
+return, and inert preview entries. Those tests applied values to the
+debounced antenna input word and executed the same compiled panel routine.
+
+GameCode SHA-256
+d9ce3a234f42ae6bae808731cdd6703f3e95436e8ef708aeada37509157395ef
+
+No stock images were edited or deleted. No physical Furby was accessed.
+
+The refreshed native renderer packs each full label into 8x8 tiles
+for tighter lettering. The YouTube recording uses a capture-only input
+script that supplies antenna state; its video is the emulator's output.

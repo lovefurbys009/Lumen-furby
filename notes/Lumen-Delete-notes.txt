@@ -1,0 +1,33 @@
+Lumen | Emulator file deletion
+
+Use Lumen-Delete-Test-GameCode.bin as Furbulator's --spi-from-image in
+the isolated raw-file run described in Lumen-engineering-notes.txt.
+Pass a disposable copy of the stock English NAND with --nand.
+
+Move to REMOVE FURBY FILES with antenna key 1. Press 3 to open the
+confirmation screen. Press 2 to cancel, or release and press 3 again
+to confirm. Key 3 also returns to the menu from the result screen.
+
+The test build creates the two-byte A:\LUMEN.TST fixture only after
+confirmation if it is absent, then uses the firmware's FAT unlink
+function. FILE DELETED requires an unlink success and a second lookup
+that reports the file absent. The normal build skips fixture creation.
+Both variants target only that exact fixed path.
+
+An isolated Furbulator run with scripted antenna state showed the
+confirmation screen, returned to the menu on Cancel, then confirmed
+on a separate attempt and displayed FILE DELETED. A run with no
+fixture displayed FILE NOT FOUND. The scratch NAND input and stock
+input had matching hashes after the test. The deletion was verified
+inside the emulator session. Saving the changed NAND to a new image
+and checking its contents after a reboot were outside this test.
+
+The operation runs while the processor is on. There is no power-off
+sequence, general file picker, format function, or DLC in this release.
+Use only in the emulator.
+
+Build with Python 3.10+ and Pillow 11.3.0. Place build_lumen_delete.py
+beside build_lumen_menu.py, build_lumen_wake.py, and build_lumen.py.
+
+  python build_lumen_delete.py PATH_TO_STOCK/GameCode.bin Lumen-Delete-GameCode.bin
+  python build_lumen_delete.py PATH_TO_STOCK/GameCode.bin Lumen-Delete-Test-GameCode.bin --seed-test-file

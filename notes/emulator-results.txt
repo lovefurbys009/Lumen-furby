@@ -1,0 +1,41 @@
+Stock control in Furbulator
+No executed Lumen mailbox found.
+emulator exit code: 0
+
+Direct Lumen boot in Furbulator
+Lumen code at host VA 0x13F39D20040; CPU-written mailbox at +512: HELLO FROM LUMEN
+emulator exit code: 0
+
+Staged Lumen boot in Furbulator
+The same read-only mailbox check returned HELLO FROM LUMEN after both watchdog resets. The session ran 90.01 emulated seconds.
+
+Original peripherals in the direct 25-second run
+Both LCD eye frames changed during the session. The SDL disk audio capture contained 825344 signed 16-bit samples, 446544 nonzero; absolute peak 17780. Windows tested the simulated application link.
+
+Direct boot and Bluetooth command trace
+booting through the internal ROM (reset vector F000): boot flash image
+t=1.27s GeneralPlusListen: DC 07 02 (ReportDLC slot 7: activated)
+t=4.00s GeneralPlusListen: 22 C0 FB 00 00 00 01 FF 01 00 03 00 2D 0B 39 64 00 00 00 (ImHereSignal)
+t=4.30s GeneralPlusListen: 20 04 (FurbyMessage EnteredAppMode)
+t=7.00s GeneralPlusWrite: DB (cycle LCD debug menu)
+t=10.81s GeneralPlusListen: 20 0C (FurbyMessage SequencePlaying)
+emulated 25.00 s in 26.64 s wall (94% of real time); 1599 renders, 0.1 ms each
+
+DLC staging, watchdog, and rollback trace
+t=6.00s GeneralPlusListen: DC 07 03 (ReportDLC slot 7: deactivated)
+t=6.25s GeneralPlusListen: 24 02 (FileTransferMode ReadyToReceive)
+t=35.61s GeneralPlusListen: 24 05 (FileTransferMode FileReceivedOk)
+t=36.13s GeneralPlusListen: DC 06 01 (ReportDLC slot 6: loaded)
+t=36.14s GeneralPlusListen: DC 06 02 (ReportDLC slot 6: activated)
+chip reset (CPU): watchdog clear error: wrote A000, not Axx5 (WDE, CPU reset); boots staged firmware update A:\Downloads\DLCCode.bin (918050 bytes, emulator model)
+chip reset (system): watchdog timeout after 2.000 s (WDG, system reset); boots staged firmware update A:\Downloads\DLCCode.bin (918050 bytes, emulator model)
+t=47.00s GeneralPlusListen: DC 06 03 (ReportDLC slot 6: deactivated)
+chip reset (CPU): watchdog clear error: wrote A000, not Axx5 (WDE, CPU reset); boots boot flash image
+chip reset (system): watchdog timeout after 2.000 s (WDG, system reset); boots boot flash image
+t=55.00s GeneralPlusListen: 22 C0 FB 00 00 00 01 FF 01 00 03 00 2D 0B 39 64 00 00 00 (ImHereSignal)
+emulated 58.01 s in 63.65 s wall (91% of real time); 3916 renders, 0.2 ms each
+
+Deliverable SHA-256
+9da1d7bd4b5b56625ff153a29cadcd45212d7fdfb39cbb1cd52dbe2262c229f3  Lumen-GameCode.bin
+9dcd4aa426f60ef9212e274392f0843af3b62461c24be852e28ce986e054ba5e  Lumen-startup.unsp.bin
+705f724d34eada1a6817b9579f00a40bc9404cbc3f26138aa0d649386ef4d502  LUMENEMU.DLC
